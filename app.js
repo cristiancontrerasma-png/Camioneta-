@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "39";
+const VERSION = "40";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -574,7 +574,10 @@ function renderNovedades() {
       <label>Foto de la novedad ${i + 1} (opcional)
         <input type="file" accept="image/*" data-nov-foto="${i}">
       </label>
-      <p class="ayuda" ${nov.foto ? "" : "hidden"}>Foto guardada ✓ (puedes reemplazarla)</p>
+      <div class="foto-guardada" ${nov.foto ? "" : "hidden"}>
+        <img alt="Foto de la novedad ${i + 1}" ${nov.foto ? `src="${nov.foto}"` : ""}>
+        <p class="ayuda">Foto guardada ✓ — el cuadro de arriba siempre dice «ningún archivo», pero la foto ya está. Elige otra solo si quieres reemplazarla.</p>
+      </div>
       ${n > 1 ? `<button type="button" class="enlace-peligro" data-nov-quitar="${i}">Quitar esta novedad</button>` : ""}`;
     div.querySelector("textarea").value = nov.texto;
     lista.append(div);
@@ -590,7 +593,9 @@ $("#novedades-lista").addEventListener("change", async (e) => {
   const i = Number(e.target.dataset.novFoto);
   const foto = await leerFoto(e.target.files?.[0]).catch(() => null);
   activo.novedades[i].foto = foto;
-  e.target.closest(".novedad-item").querySelector(".ayuda").hidden = !foto;
+  const caja = e.target.closest(".novedad-item").querySelector(".foto-guardada");
+  caja.hidden = !foto;
+  if (foto) caja.querySelector("img").src = foto;
   guardarActivo();
 });
 $("#novedades-lista").addEventListener("click", (e) => {

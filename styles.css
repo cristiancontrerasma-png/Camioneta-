@@ -87,3 +87,6 @@ input[readonly] { background: #eef0f2; color: #444; }
 .novedad-item { border: 1px solid #c9d0e0; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
 .novedad-item label { margin-top: 4px; }
 .enlace-peligro { background: none; border: 0; color: #a02020; text-decoration: underline; padding: 6px 0; font: inherit; }
+.foto-guardada { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.foto-guardada[hidden] { display: none; }
+.foto-guardada img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid #c9d0e0; }
