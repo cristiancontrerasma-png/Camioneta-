@@ -124,7 +124,10 @@
       <div id="carga-detalle" hidden>
         <label>Litros cargados <input name="litros" type="number" inputmode="decimal" min="0" step="0.1"></label>
         <label>Foto del medidor de combustible <input name="fotoCombustible" type="file" accept="image/*"></label>
-        <p class="ayuda" id="foto-combustible-ok" hidden>Foto del medidor guardada ✓</p>
+        <div class="foto-guardada" id="foto-combustible-ok" hidden>
+          <img alt="Foto del medidor">
+          <div><p class="ayuda">Foto del medidor guardada ✓</p><button type="button" class="enlace-peligro" id="quitar-foto-combustible">Quitar esta foto</button></div>
+        </div>
       </div>
     </div>
     <fieldset class="card" id="limpieza">
@@ -165,6 +168,10 @@
       <label>Foto del odómetro final (puede ser de la galería)
         <input name="fotoFinal" type="file" accept="image/*">
       </label>
+      <div class="foto-guardada" id="foto-final-ok" hidden>
+        <img alt="Foto del odómetro final">
+        <div><p class="ayuda">Foto del odómetro final guardada ✓</p><button type="button" class="enlace-peligro" id="quitar-foto-final">Quitar esta foto</button></div>
+      </div>
       <label>Kilometraje final
         <input name="kmFinal" type="number" inputmode="numeric">
       </label>

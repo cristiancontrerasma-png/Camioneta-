@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "40";
+const VERSION = "41";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -372,7 +372,7 @@ function renderEstado() {
   c.querySelector("[name=litros]").value = activo.combustible?.litros ?? "";
   c.querySelector("[name=fotoCombustible]").value = "";
   $("#carga-detalle").hidden = !cargo;
-  $("#foto-combustible-ok").hidden = !activo.fotos.combustible;
+  mostrarFotoGuardada($("#foto-combustible-ok"), activo.fotos.combustible);
   actualizarAvanceChecklist();
   $("#limpieza").querySelector("[name=limpieza]").checked = !!activo.limpieza;
   $("#msg-estado").textContent = "";
@@ -399,8 +399,14 @@ $("#combustible").addEventListener("change", async (e) => {
   }
   if (e.target.name === "fotoCombustible") {
     activo.fotos.combustible = await leerFoto(e.target.files?.[0]).catch(() => null);
-    $("#foto-combustible-ok").hidden = !activo.fotos.combustible;
+    mostrarFotoGuardada($("#foto-combustible-ok"), activo.fotos.combustible);
   }
+  guardarActivo();
+});
+$("#quitar-foto-combustible").addEventListener("click", () => {
+  activo.fotos.combustible = null;
+  $("#combustible").querySelector("[name=fotoCombustible]").value = "";
+  mostrarFotoGuardada($("#foto-combustible-ok"), null);
   guardarActivo();
 });
 $("#combustible").addEventListener("input", (e) => {
@@ -543,6 +549,7 @@ function renderCierre() {
     guardarActivo();
     $("#form-cierre").fotoFinal.value = "";
   }
+  mostrarFotoGuardada($("#foto-final-ok"), activo.fotos.final);
   // Novedades: cada una con su texto y su foto. Un turno de una versión anterior trae una sola foto de novedad.
   if (!activo.novedades) {
     activo.novedades = [{ texto: "", foto: activo.fotos.novedad ?? null }];
@@ -555,6 +562,13 @@ function renderCierre() {
   $("#msg-cierre").textContent = "";
   recorridoConfirmado = null;
   renderSalidas();
+}
+
+// Muestra (o esconde) la miniatura de una foto ya guardada, con su botón para quitarla.
+function mostrarFotoGuardada(caja, dataUrl) {
+  caja.hidden = !dataUrl;
+  const img = caja.querySelector("img");
+  if (dataUrl) img.src = dataUrl; else img.removeAttribute("src");
 }
 
 // ---------- Novedades (varias, cada una con su foto) ----------
@@ -576,7 +590,10 @@ function renderNovedades() {
       </label>
       <div class="foto-guardada" ${nov.foto ? "" : "hidden"}>
         <img alt="Foto de la novedad ${i + 1}" ${nov.foto ? `src="${nov.foto}"` : ""}>
-        <p class="ayuda">Foto guardada ✓ — el cuadro de arriba siempre dice «ningún archivo», pero la foto ya está. Elige otra solo si quieres reemplazarla.</p>
+        <div>
+          <p class="ayuda">Foto guardada ✓ (el cuadro de arriba siempre dice «ningún archivo»). Elige otra para reemplazarla.</p>
+          <button type="button" class="enlace-peligro" data-nov-quitar-foto="${i}">Quitar esta foto</button>
+        </div>
       </div>
       ${n > 1 ? `<button type="button" class="enlace-peligro" data-nov-quitar="${i}">Quitar esta novedad</button>` : ""}`;
     div.querySelector("textarea").value = nov.texto;
@@ -593,12 +610,20 @@ $("#novedades-lista").addEventListener("change", async (e) => {
   const i = Number(e.target.dataset.novFoto);
   const foto = await leerFoto(e.target.files?.[0]).catch(() => null);
   activo.novedades[i].foto = foto;
-  const caja = e.target.closest(".novedad-item").querySelector(".foto-guardada");
-  caja.hidden = !foto;
-  if (foto) caja.querySelector("img").src = foto;
+  mostrarFotoGuardada(e.target.closest(".novedad-item").querySelector(".foto-guardada"), foto);
   guardarActivo();
 });
 $("#novedades-lista").addEventListener("click", (e) => {
+  const qf = e.target.closest("[data-nov-quitar-foto]");
+  if (qf) {
+    const i = Number(qf.dataset.novQuitarFoto);
+    activo.novedades[i].foto = null;
+    const item = qf.closest(".novedad-item");
+    item.querySelector("[data-nov-foto]").value = "";
+    mostrarFotoGuardada(item.querySelector(".foto-guardada"), null);
+    guardarActivo();
+    return;
+  }
   const q = e.target.closest("[data-nov-quitar]");
   if (!q) return;
   activo.novedades.splice(Number(q.dataset.novQuitar), 1);
@@ -618,6 +643,13 @@ $("#form-cierre").addEventListener("input", (e) => {
   $("#recorrido-txt").textContent = e.target.value && d >= 0 ? `${fmtKm(d)} km` : "—";
 });
 
+$("#quitar-foto-final").addEventListener("click", () => {
+  activo.fotos.final = null;
+  activo.fotos.finalHora = null;
+  $("#form-cierre").fotoFinal.value = "";
+  mostrarFotoGuardada($("#foto-final-ok"), null);
+  guardarActivo();
+});
 $("#form-cierre").addEventListener("change", async (e) => {
   const msg = $("#msg-cierre");
   if (e.target.name === "fotoFinal") {
@@ -637,6 +669,7 @@ $("#form-cierre").addEventListener("change", async (e) => {
         if (!activo.fotos.final) msg.textContent = "No se pudo leer la foto. Intenta de nuevo.";
       }
     }
+    mostrarFotoGuardada($("#foto-final-ok"), activo.fotos.final);
   }
   guardarActivo();
 });
