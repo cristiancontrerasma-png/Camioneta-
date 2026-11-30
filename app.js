@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "43";
+const VERSION = "44";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -603,7 +603,7 @@ function textoExplicacionKm(a) {
   const e = a.explicacion;
   if (!a.alertas?.length || !e?.tipo) return "";
   const d = String(e.detalle ?? "").trim();
-  if (e.tipo === "relevo") return `Turno de relevo${d ? ` (${d})` : ""} sin registrar`;
+  if (e.tipo === "relevo") return `Kilómetros recorridos en el ${TURNO_DE_RELEVO[a.turno] ?? "turno de relevo"}${d ? ` (${d})` : ""}`;
   if (e.tipo === "fuera") return `Traslado fuera de turno${d ? `: ${d}` : ""}`;
   if (e.tipo === "error") return "Error al digitar el km en el cierre anterior";
   return d || "Otro motivo";
