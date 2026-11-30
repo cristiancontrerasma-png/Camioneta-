@@ -123,11 +123,8 @@
       <label><input type="checkbox" name="cargoCombustible"> Se cargó combustible en este turno</label>
       <div id="carga-detalle" hidden>
         <label>Litros cargados <input name="litros" type="number" inputmode="decimal" min="0" step="0.1"></label>
-        <label>Foto del medidor de combustible <input name="fotoCombustible" type="file" accept="image/*"></label>
-        <div class="foto-guardada" id="foto-combustible-ok" hidden>
-          <img alt="Foto del medidor">
-          <div><p class="ayuda">Foto del medidor guardada ✓</p><button type="button" class="enlace-peligro" id="quitar-foto-combustible">Quitar esta foto</button></div>
-        </div>
+        <label>Fotos del medidor y de la boleta (hasta 3; puedes elegir varias a la vez) <input name="fotoCombustible" type="file" accept="image/*" multiple></label>
+        <div id="fotos-combustible"></div>
       </div>
     </div>
     <fieldset class="card" id="limpieza">

@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "41";
+const VERSION = "42";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -372,7 +372,8 @@ function renderEstado() {
   c.querySelector("[name=litros]").value = activo.combustible?.litros ?? "";
   c.querySelector("[name=fotoCombustible]").value = "";
   $("#carga-detalle").hidden = !cargo;
-  mostrarFotoGuardada($("#foto-combustible-ok"), activo.fotos.combustible);
+  if (!activo.fotosCombustible) { activo.fotosCombustible = activo.fotos.combustible ? [activo.fotos.combustible] : []; delete activo.fotos.combustible; }
+  renderFotosCombustible();
   actualizarAvanceChecklist();
   $("#limpieza").querySelector("[name=limpieza]").checked = !!activo.limpieza;
   $("#msg-estado").textContent = "";
@@ -398,15 +399,23 @@ $("#combustible").addEventListener("change", async (e) => {
     activo.combustible = { ...(activo.combustible ?? {}), cargo: e.target.checked };
   }
   if (e.target.name === "fotoCombustible") {
-    activo.fotos.combustible = await leerFoto(e.target.files?.[0]).catch(() => null);
-    mostrarFotoGuardada($("#foto-combustible-ok"), activo.fotos.combustible);
+    let sobran = 0;
+    for (const archivo of [...(e.target.files ?? [])]) {
+      if (activo.fotosCombustible.length >= MAX_FOTOS_COMBUSTIBLE || totalFotos() >= MAX_FOTOS_TURNO) { sobran++; continue; }
+      const foto = await leerFoto(archivo).catch(() => null);
+      if (foto) activo.fotosCombustible.push(foto);
+    }
+    e.target.value = "";
+    renderFotosCombustible();
+    $("#msg-estado").textContent = sobran ? `Solo caben ${MAX_FOTOS_COMBUSTIBLE} fotos de combustible (y ${MAX_FOTOS_TURNO} fotos en todo el turno).` : "";
   }
   guardarActivo();
 });
-$("#quitar-foto-combustible").addEventListener("click", () => {
-  activo.fotos.combustible = null;
-  $("#combustible").querySelector("[name=fotoCombustible]").value = "";
-  mostrarFotoGuardada($("#foto-combustible-ok"), null);
+$("#fotos-combustible").addEventListener("click", (e) => {
+  const q = e.target.closest("[data-comb-quitar]");
+  if (!q) return;
+  activo.fotosCombustible.splice(Number(q.dataset.combQuitar), 1);
+  renderFotosCombustible();
   guardarActivo();
 });
 $("#combustible").addEventListener("input", (e) => {
@@ -497,7 +506,7 @@ function faltantesEstado() {
   else if (ck.no && !(activo.checklistObs ?? "").trim()) f.push("Check list: explica en Observaciones los ítems marcados NO");
   if (activo.combustible?.cargo) {
     if (!(Number(activo.combustible.litros) > 0)) f.push("Litros de combustible cargados");
-    if (!activo.fotos.combustible) f.push("Foto del medidor de combustible");
+    if (!activo.fotosCombustible?.length) f.push("Foto del medidor de combustible");
   }
   return f;
 }
@@ -565,6 +574,17 @@ function renderCierre() {
 }
 
 // Muestra (o esconde) la miniatura de una foto ya guardada, con su botón para quitarla.
+// Fotos de combustible (medidor, boleta…): hasta 3, y entre todo el turno no pueden pasar de 12 (límite de las reglas).
+const MAX_FOTOS_COMBUSTIBLE = 3;
+const MAX_FOTOS_TURNO = 12;
+const totalFotos = () => (activo.fotos.inicio ? 1 : 0) + Object.values(activo.paneles).filter(Boolean).length + (activo.fotos.final ? 1 : 0)
+  + (activo.fotosCombustible?.length ?? 0) + (activo.novedades ?? []).filter((n) => n.foto).length;
+function renderFotosCombustible() {
+  $("#fotos-combustible").innerHTML = activo.fotosCombustible.map((d, i) => `
+    <div class="foto-guardada"><img alt="Foto de combustible ${i + 1}" src="${d}">
+      <div><p class="ayuda">Foto ${i + 1} guardada ✓</p><button type="button" class="enlace-peligro" data-comb-quitar="${i}">Quitar esta foto</button></div>
+    </div>`).join("");
+}
 function mostrarFotoGuardada(caja, dataUrl) {
   caja.hidden = !dataUrl;
   const img = caja.querySelector("img");
@@ -608,6 +628,11 @@ $("#novedades-lista").addEventListener("change", async (e) => {
   if (e.target.dataset.nov !== undefined) { guardarActivo(); return; }
   if (e.target.dataset.novFoto === undefined) return;
   const i = Number(e.target.dataset.novFoto);
+  if (!activo.novedades[i].foto && totalFotos() >= MAX_FOTOS_TURNO) {
+    e.target.value = "";
+    $("#msg-cierre").textContent = `Un turno admite hasta ${MAX_FOTOS_TURNO} fotos en total. Quita alguna para agregar otra.`;
+    return;
+  }
   const foto = await leerFoto(e.target.files?.[0]).catch(() => null);
   activo.novedades[i].foto = foto;
   mostrarFotoGuardada(e.target.closest(".novedad-item").querySelector(".foto-guardada"), foto);
@@ -780,7 +805,7 @@ $("#form-cierre").addEventListener("submit", (e) => {
     ...PANOS.map(([k]) => [k, activo.paneles[k]]),
     ["final", activo.fotos.final],
     ...novedades.map((n, i) => [i === 0 ? "novedad" : `novedad${i + 1}`, n.foto]),
-    ["combustible", turno.combustible?.cargo ? activo.fotos.combustible : null],
+    ...(turno.combustible?.cargo ? activo.fotosCombustible.map((d, i) => [i === 0 ? "combustible" : `combustible${i + 1}`, d]) : []),
   ].filter(([, d]) => d).map(([nombre, dataUrl]) => ({ nombre, dataUrl }));
 
   const id = crypto.randomUUID();
