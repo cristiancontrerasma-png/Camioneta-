@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "42";
+const VERSION = "43";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -364,6 +364,7 @@ function renderEstado() {
   const al = $("#alertas-turno");
   al.hidden = !activo.alertas.length;
   al.textContent = activo.alertas.join(" ");
+  renderExplicacionKm();
 
   // Combustible y revisión siempre reflejan el turno en curso (no lo que quedó en pantalla del turno anterior).
   const c = $("#combustible");
@@ -574,6 +575,40 @@ function renderCierre() {
 }
 
 // Muestra (o esconde) la miniatura de una foto ya guardada, con su botón para quitarla.
+// ---------- Explicación de los km sin registrar ----------
+// Los turnos van en parejas de relevo: A con B, y C con D.
+const TURNO_DE_RELEVO = { "Turno A": "Turno B", "Turno B": "Turno A", "Turno C": "Turno D", "Turno D": "Turno C" };
+const TEXTO_DETALLE_KM = { relevo: "Conductor del turno de relevo", fuera: "¿Dónde o para qué?", otro: "Describe a qué corresponden" };
+function renderExplicacionKm() {
+  const caja = $("#explica-km");
+  caja.hidden = !activo.alertas.length;
+  if (caja.hidden) return;
+  const e = activo.explicacion ?? { tipo: "", detalle: "" };
+  if (e.tipo === "relevo" && !e.detalle) e.detalle = CONDUCTORES[TURNO_DE_RELEVO[activo.turno]] ?? "";   // sugerencia: el conductor del otro turno
+  $("#explica-tipo").value = e.tipo;
+  $("#explica-detalle").value = e.detalle;
+  $("#explica-detalle-lbl").hidden = !TEXTO_DETALLE_KM[e.tipo];
+  $("#explica-detalle-txt").textContent = TEXTO_DETALLE_KM[e.tipo] ?? "";
+}
+$("#explica-tipo").addEventListener("change", (e) => {
+  activo.explicacion = { tipo: e.target.value, detalle: "" };
+  renderExplicacionKm();
+  guardarActivo();
+});
+$("#explica-detalle").addEventListener("input", (e) => {
+  activo.explicacion = { ...(activo.explicacion ?? {}), detalle: e.target.value };
+});
+$("#explica-detalle").addEventListener("change", guardarActivo);
+function textoExplicacionKm(a) {
+  const e = a.explicacion;
+  if (!a.alertas?.length || !e?.tipo) return "";
+  const d = String(e.detalle ?? "").trim();
+  if (e.tipo === "relevo") return `Turno de relevo${d ? ` (${d})` : ""} sin registrar`;
+  if (e.tipo === "fuera") return `Traslado fuera de turno${d ? `: ${d}` : ""}`;
+  if (e.tipo === "error") return "Error al digitar el km en el cierre anterior";
+  return d || "Otro motivo";
+}
+
 // Fotos de combustible (medidor, boleta…): hasta 3, y entre todo el turno no pueden pasar de 12 (límite de las reglas).
 const MAX_FOTOS_COMBUSTIBLE = 3;
 const MAX_FOTOS_TURNO = 12;
@@ -733,6 +768,7 @@ function resumen(t) {
     `Salidas de faena: ${textoSalidas(t) || "ninguna"}`,
     ...(String(t.novedad || "").includes("\n") ? ["Novedades:", t.novedad] : [`Novedades: ${t.novedad || "sin novedades"}`]),
     ...(t.alertas?.length ? [`⚠️ ${t.alertas.join(" ")}`] : []),
+    ...(t.alertas?.length && t.explicacionKm ? [`Explicación: ${t.explicacionKm}`] : []),
   ].join("\n");
 }
 
@@ -798,6 +834,7 @@ $("#form-cierre").addEventListener("submit", (e) => {
     combustible: activo.combustible ?? null,
     novedad,
     alertas: activo.alertas,
+    ...(textoExplicacionKm(activo) ? { explicacionKm: textoExplicacionKm(activo) } : {}),
     cerradoEn,
   };
   const fotos = [

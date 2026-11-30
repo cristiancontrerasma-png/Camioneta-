@@ -107,6 +107,21 @@
     <h2>Estado de la camioneta</h2>
     <p class="ayuda">Completa el check list y toma una foto por lado.</p>
     <p class="alerta" id="alertas-turno" hidden></p>
+    <div class="card" id="explica-km" hidden>
+      <strong>¿A qué corresponden estos km?</strong>
+      <label>Motivo
+        <select id="explica-tipo">
+          <option value="">Sin explicar</option>
+          <option value="relevo">Turno de relevo sin registrar</option>
+          <option value="fuera">Traslado fuera de turno (taller, lavado, combustible…)</option>
+          <option value="error">Error al digitar el km en el cierre anterior</option>
+          <option value="otro">Otro</option>
+        </select>
+      </label>
+      <label id="explica-detalle-lbl" hidden><span id="explica-detalle-txt"></span>
+        <input id="explica-detalle" type="text" maxlength="100" autocomplete="off">
+      </label>
+    </div>
     <div class="card" id="checklist">
       <strong>Check list de la camioneta</strong>
       <p class="ayuda" id="checklist-estado"></p>

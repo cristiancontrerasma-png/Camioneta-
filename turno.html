@@ -61,7 +61,7 @@ if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
         <div class="dato"><span>Combustible</span><span>${comb}</span></div>
         <div class="dato"><span>Salidas de faena</span><span>${salidas}</span></div>
         <div class="dato"><span>Novedades</span><span style="white-space: pre-line">${esc(t.novedad || "Sin novedades")}</span></div>
-        ${(t.alertas || []).length ? `<p class="alerta">${t.alertas.map(esc).join("<br>")}</p>` : ""}
+        ${(t.alertas || []).length ? `<p class="alerta">${t.alertas.map(esc).join("<br>")}${t.explicacionKm ? `<br><strong>Explicación:</strong> ${esc(t.explicacionKm)}` : ""}</p>` : ""}
       </div>
       <h2>Check list de la camioneta</h2>
       <p class="ayuda">${CHECKLIST_DOC}</p>

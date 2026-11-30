@@ -3,5 +3,6 @@
 export const CONDUCTORES = {
   "Turno A": "Ricardo",
   "Turno B": "Chispa",
+  "Turno C": "Cristian Contreras",
   "Turno D": "Julio Millacura",
 };
