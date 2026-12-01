@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "44";
+const VERSION = "45";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -575,6 +575,17 @@ function renderCierre() {
 }
 
 // Muestra (o esconde) la miniatura de una foto ya guardada, con su botón para quitarla.
+// Al tocar una miniatura se abre la foto grande; se cierra tocando en cualquier parte.
+document.addEventListener("click", (ev) => {
+  const img = ev.target.closest(".foto-guardada img");
+  if (!img || !img.src) return;
+  const v = document.createElement("div");
+  v.className = "visor-foto";
+  v.innerHTML = `<img alt="Foto ampliada"><span>Toca para cerrar</span>`;
+  v.querySelector("img").src = img.src;
+  v.addEventListener("click", () => v.remove());
+  document.body.append(v);
+});
 // ---------- Explicación de los km sin registrar ----------
 // Los turnos van en parejas de relevo: A con B, y C con D.
 const TURNO_DE_RELEVO = { "Turno A": "Turno B", "Turno B": "Turno A", "Turno C": "Turno D", "Turno D": "Turno C" };
