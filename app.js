@@ -24,7 +24,7 @@ const LADO_MAX_FOTO = 800;          // lado mayor de cada foto, en pixeles
 const PESO_MAX_FOTO = 400000;      // tamaño máximo de cada foto ya comprimida (caracteres base64)
 const MAX_RECORRIDO_KM = 500;       // sobre este recorrido se pide confirmar el km final
 // Versión visible en pantalla, para saber qué versión tiene cada teléfono.
-const VERSION = "45";
+const VERSION = "46";
 const KEY_ULTIMO_KM = "cam.ultimoCierre";
 const KEY_ULTIMO_TURNO = "cam.ultimoTurno";
 const KEY_PATENTE = "cam.patente"; // última patente usada en este teléfono, solo para ahorrar escritura
@@ -343,10 +343,18 @@ $("#ver-mios").addEventListener("click", async () => {
     const cerrados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.creadoEn < b.creadoEn ? 1 : -1));
     const esperando = mios().length ? `<p class="ayuda">${mios().length === 1 ? "1 turno espera" : mios().length + " turnos esperan"} señal para subir.</p>` : "";
     lista.innerHTML = esperando + (cerrados.map((t) => `
-      <a class="card mio" href="turno.html?id=${esc(t.id)}">
-        <strong>${fechaHora(t.fecha)} · ${esc(t.conductor)}</strong>
-        <span>Km ${fmtKm(t.kmInicio)} → ${fmtKm(t.kmFinal)} · Recorrido ${fmtKm(t.recorrido)} km</span>
-      </a>`).join("") || `<p class="ayuda">Aún no hay turnos cerrados desde este celular.</p>`);
+      <div class="card mio">
+        <a href="turno.html?id=${esc(t.id)}">
+          <strong>${fechaHora(t.fecha)} · ${esc(t.conductor)}</strong>
+          <span>Km ${fmtKm(t.kmInicio)} → ${fmtKm(t.kmFinal)} · Recorrido ${fmtKm(t.recorrido)} km</span>
+        </a>
+        <button type="button" class="secundario" data-wsp="${esc(t.id)}">Enviar por WhatsApp</button>
+      </div>`).join("") || `<p class="ayuda">Aún no hay turnos cerrados desde este celular.</p>`);
+    lista.onclick = (ev) => {
+      const b = ev.target.closest("[data-wsp]");
+      const t = b && cerrados.find((x) => x.id === b.dataset.wsp);
+      if (t) compartir({ id: t.id, turno: t });
+    };
   } catch {
     lista.innerHTML = `<p class="msg">No se pudieron cargar tus turnos. Revisa la señal e intenta de nuevo.</p>`;
   }

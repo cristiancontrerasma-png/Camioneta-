@@ -45,7 +45,8 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3e6ea; 
 th { color: var(--gris); font-weight: 600; }
 td a { color: var(--azul); }
 @media (max-width: 480px) { .kpis { grid-template-columns: 1fr; } }
-.mio { text-decoration: none; color: inherit; gap: 4px; }
+.mio { color: inherit; gap: 4px; }
+.mio a { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
 .mio span { font-size: 14px; color: var(--gris); }
 .instalar { border: 2px solid var(--azul); }
 .instalar p { margin: 0; font-size: 15px; }
